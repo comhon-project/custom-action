@@ -230,6 +230,44 @@ class SendGenericEmailSettingsTest extends TestCase
         });
     }
 
+    public function test_send_email_with_unregistered_static_from_mailable_type()
+    {
+        $user = User::factory()->create();
+
+        $this->storeSendAttachedEmailAction([
+            'from' => [
+                'static' => [
+                    'mailable' => ['from_type' => 'unregistered', 'from_id' => $user->id],
+                ],
+            ],
+        ]);
+
+        Mail::fake();
+
+        $this->expectExceptionMessage("invalid from type 'unregistered'");
+        SendAttachedEmail::dispatch(new SystemFile($this->getAssetPath()), $user);
+    }
+
+    public function test_send_email_with_unregistered_static_recipient_mailable_type()
+    {
+        $user = User::factory()->create();
+
+        $this->storeSendAttachedEmailAction([
+            'recipients' => ['to' => [
+                'static' => [
+                    'mailables' => [
+                        ['recipient_type' => 'unregistered', 'recipient_id' => $user->id],
+                    ],
+                ],
+            ]],
+        ]);
+
+        Mail::fake();
+
+        $this->expectExceptionMessage("invalid mailable type 'unregistered'");
+        SendAttachedEmail::dispatch(new SystemFile($this->getAssetPath()), $user);
+    }
+
     public function test_send_email_with_context_from_email_failure()
     {
         $user = User::factory()->create();

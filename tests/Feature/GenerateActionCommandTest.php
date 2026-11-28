@@ -291,6 +291,15 @@ EOT
         ];
     }
 
+    public function test_generate_action_file_with_invalid_name()
+    {
+        $this->expectExceptionMessage('invalid name argument');
+        artisan($this, 'custom-action:generate', [
+            'name' => 123,
+            '--callable' => 'manually',
+        ]);
+    }
+
     public function test_generate_action_file_failure()
     {
         app()->useAppPath(Utils::getAppPath());

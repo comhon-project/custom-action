@@ -24,7 +24,7 @@
     },
     "require-dev": {
         "larastan/larastan": "^3.15",
-        "laravel/pint": "^1.32",
+        "laravel/pint": "^1.30",
         "nunomaduro/collision": "^7.0|^8.1",
         "orchestra/testbench": "^9.0|^10.0",
         "phpstan/extension-installer": "^1.4",
