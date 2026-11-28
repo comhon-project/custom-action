@@ -40,6 +40,7 @@ class GenerateActionCommand extends Command
     public function handle(): int
     {
         $name = $this->argument('name');
+        // @phpstan-ignore function.alreadyNarrowedType (non-string on programmatic calls)
         if (! is_string($name)) {
             throw new \InvalidArgumentException('invalid name argument');
         }
@@ -140,6 +141,7 @@ class GenerateActionCommand extends Command
     {
         $callable = $this->option('callable');
         if (! is_string($callable) || ! isset(self::INVOKABLE_METHODS[$callable])) {
+            // @phpstan-ignore function.alreadyNarrowedType (non-string on programmatic calls)
             if ($callable && is_string($callable)) {
                 $this->error("invalid input callable '{$callable}'");
             }
