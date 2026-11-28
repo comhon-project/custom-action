@@ -8,13 +8,14 @@ use Comhon\CustomAction\Models\Setting;
 use Comhon\CustomAction\Rules\RuleHelper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Response;
 
 class LocalizedSettingController extends Controller
 {
     /**
      * Display localized settings.
      */
-    public function show(LocalizedSetting $localizedSetting)
+    public function show(LocalizedSetting $localizedSetting): JsonResource
     {
         $this->authorize('view', $localizedSetting);
 
@@ -24,7 +25,7 @@ class LocalizedSettingController extends Controller
     /**
      * Update localized settings.
      */
-    public function update(Request $request, LocalizedSetting $localizedSetting)
+    public function update(Request $request, LocalizedSetting $localizedSetting): JsonResource
     {
         $this->authorize('update', $localizedSetting);
 
@@ -52,7 +53,7 @@ class LocalizedSettingController extends Controller
     /**
      * Delete localized settings.
      */
-    public function destroy(LocalizedSetting $localizedSetting)
+    public function destroy(LocalizedSetting $localizedSetting): Response
     {
         $this->authorize('delete', $localizedSetting);
 

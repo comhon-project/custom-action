@@ -16,6 +16,8 @@ interface MailableEntityInterface
 
     /**
      * Get values that can be exposed in email
+     *
+     * @return array<string, mixed>
      */
     public function getExposableValues(): array;
 }

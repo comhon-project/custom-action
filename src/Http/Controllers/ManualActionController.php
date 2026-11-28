@@ -19,7 +19,7 @@ class ManualActionController extends Controller
     /**
      * Display a listing of actions.
      */
-    public function listTypes(ManualActionTypeCatalog $catalog)
+    public function listTypes(ManualActionTypeCatalog $catalog): JsonResource
     {
         $this->authorize('view-any', ManualAction::class);
 
@@ -29,7 +29,7 @@ class ManualActionController extends Controller
     /**
      * Display action settings.
      */
-    public function show(string $type)
+    public function show(string $type): JsonResource
     {
         $manualAction = $this->getOrCreateManualAction($type);
         $this->authorize('view', $manualAction);
@@ -37,7 +37,7 @@ class ManualActionController extends Controller
         return new JsonResource($manualAction);
     }
 
-    public function listScopedSettings(Request $request, string $type)
+    public function listScopedSettings(Request $request, string $type): JsonResource
     {
         $manualAction = $this->getOrCreateManualAction($type);
 
@@ -64,7 +64,7 @@ class ManualActionController extends Controller
         return new JsonResource($scopedSetting);
     }
 
-    public function simulate(Request $request, ActionService $actionService, string $type)
+    public function simulate(Request $request, ActionService $actionService, string $type): JsonResource
     {
         $manualAction = $this->getOrCreateManualAction($type);
         $this->authorize('simulate', $manualAction);

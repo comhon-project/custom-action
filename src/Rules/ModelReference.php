@@ -10,6 +10,9 @@ use Illuminate\Validation\Validator;
 
 class ModelReference
 {
+    /**
+     * @param  list<string>  $parameters
+     */
     public function validate(string $attribute, mixed $value, array $parameters, Validator $validator): bool
     {
         if (! isset($parameters[0])) {
@@ -37,10 +40,10 @@ class ModelReference
                 'string',
                 function (string $attribute, mixed $valueType, Closure $fail) use ($baseClass, $uniqueName, $prefix, $value) {
                     $valueClass = CustomActionModelResolver::getClass($valueType);
-                    if (! is_a($valueClass, $baseClass, true)) {
+                    if (! $valueClass || ! is_a($valueClass, $baseClass, true)) {
                         $fail("The {$prefix}_type is not instance of {$uniqueName}.");
                     }
-                    if (! is_subclass_of($valueClass, Model::class)) {
+                    if (! $valueClass || ! is_subclass_of($valueClass, Model::class)) {
                         $fail("The {$prefix}_type is not instance of eloquent model.");
                     } else {
                         $id = $value["{$prefix}_id"] ?? null;

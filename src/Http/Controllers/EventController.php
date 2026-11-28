@@ -10,6 +10,7 @@ use Comhon\CustomAction\Contracts\HasTranslatableContextInterface;
 use Comhon\CustomAction\Facades\CustomActionModelResolver;
 use Comhon\CustomAction\Models\EventListener;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -18,7 +19,7 @@ class EventController extends Controller
     /**
      * Display a listing of events.
      */
-    public function listEvents(EventCatalog $catalog)
+    public function listEvents(EventCatalog $catalog): JsonResource
     {
         $this->authorize('view-any', CustomEventInterface::class);
 
@@ -28,15 +29,16 @@ class EventController extends Controller
     /**
      * Display event schema.
      */
-    public function showEventSchema($eventUniqueName)
+    public function showEventSchema(string $eventUniqueName): JsonResource
     {
-        if (! CustomActionModelResolver::isAllowedEvent($eventUniqueName)) {
+        // same check as CustomActionModelResolver::isAllowedEvent(), the event class is needed below
+        $eventClass = CustomActionModelResolver::getClass($eventUniqueName);
+        if (! $eventClass || ! is_subclass_of($eventClass, CustomEventInterface::class)) {
             throw new NotFoundHttpException('not found');
         }
 
         $this->authorize('view-schema', [CustomEventInterface::class, $eventUniqueName]);
 
-        $eventClass = CustomActionModelResolver::getClass($eventUniqueName);
         $schema = [
             'context_schema' => is_subclass_of($eventClass, ExposeContextInterface::class)
                 ? $eventClass::getContextSchema()
@@ -56,7 +58,7 @@ class EventController extends Controller
     /**
      * Display event listeners.
      */
-    public function listEventListeners(Request $request, $eventUniqueName)
+    public function listEventListeners(Request $request, string $eventUniqueName): AnonymousResourceCollection
     {
         if (! CustomActionModelResolver::isAllowedEvent($eventUniqueName)) {
             throw new NotFoundHttpException('not found');

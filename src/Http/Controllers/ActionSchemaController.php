@@ -20,9 +20,11 @@ class ActionSchemaController extends Controller
     /**
      * Display action schema.
      */
-    public function showActionSchema(Request $request, $type)
+    public function showActionSchema(Request $request, string $type): JsonResource
     {
-        if (! CustomActionModelResolver::isAllowedAction($type)) {
+        // same check as CustomActionModelResolver::isAllowedAction(), the action class is needed below
+        $actionClass = CustomActionModelResolver::getClass($type);
+        if (! $actionClass || ! is_subclass_of($actionClass, CustomActionInterface::class)) {
             throw new NotFoundHttpException('not found');
         }
 
@@ -41,7 +43,6 @@ class ActionSchemaController extends Controller
             ],
         ]);
 
-        $actionClass = CustomActionModelResolver::getClass($type);
         $eventClassContext = isset($validated['event_context'])
             ? CustomActionModelResolver::getClass($validated['event_context'])
             : null;

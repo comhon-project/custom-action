@@ -39,6 +39,9 @@ class ActionService
         }
     }
 
+    /**
+     * @param  array<string, mixed>  $input
+     */
     public function storeDefaultSetting(Action $action, array $input): DefaultSetting
     {
         if ($action->defaultSetting()->exists()) {
@@ -54,6 +57,9 @@ class ActionService
         return $defaultSetting;
     }
 
+    /**
+     * @param  array<string, mixed>  $input
+     */
     public function storeScopedSetting(Action $action, array $input): ScopedSetting
     {
         $validated = Validator::validate($input, $this->getSettingsRules($action, true));
@@ -66,6 +72,9 @@ class ActionService
         return $scopedSettings;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getSettingsRules(Action $action, bool $scoped): array
     {
         $actionClass = $action->getActionClass();
@@ -85,6 +94,8 @@ class ActionService
 
     /**
      * Store localized settings.
+     *
+     * @param  array<string, mixed>  $inputs
      */
     public function storeLocalizedSetting(Setting $setting, array $inputs): LocalizedSetting
     {
@@ -106,9 +117,11 @@ class ActionService
     }
 
     /**
-     * Store localized settings.
+     * Get localized settings rules.
+     *
+     * @return array<string, mixed>
      */
-    public function getLocalizedSettingsRules(Action $action, $prefix = 'settings'): array
+    public function getLocalizedSettingsRules(Action $action, string $prefix = 'settings'): array
     {
         $actionClass = $action->getActionClass();
         $eventContext = $action instanceof EventAction
@@ -125,7 +138,11 @@ class ActionService
         return $rules;
     }
 
-    public function simulate(Action $action, array $inputs)
+    /**
+     * @param  array<string, mixed>  $inputs
+     * @return array<string, mixed>|list<array<string, mixed>> the simulation result, or a list of results if states are simulated
+     */
+    public function simulate(Action $action, array $inputs): array
     {
         $validated = $this->validateSimulationInputs($action, $inputs);
         $validated['settings'] ??= is_array($inputs['settings'] ?? null) ? [] : null;
@@ -145,7 +162,7 @@ class ActionService
             ? $this->getFlattenedStates($validated['states'])
             : [null];
 
-        $customActionClass = CustomActionModelResolver::getClass($action->type);
+        $customActionClass = $action->getActionClass();
 
         foreach ($states as $state) {
             // Wrap fake instantiation and action simulation in a non-committed database transaction
@@ -181,7 +198,11 @@ class ActionService
         return $hasMatrix ? $results : $results[0];
     }
 
-    private function reportError(\Throwable $th, ?array $state)
+    /**
+     * @param  array<mixed>|null  $state
+     * @return array<string, mixed>
+     */
+    private function reportError(\Throwable $th, ?array $state): array
     {
         $result = [
             'success' => false,
@@ -202,7 +223,11 @@ class ActionService
         return $result;
     }
 
-    private function validateSimulationInputs(Action $action, array $inputs)
+    /**
+     * @param  array<string, mixed>  $inputs
+     * @return array<string, mixed>
+     */
+    private function validateSimulationInputs(Action $action, array $inputs): array
     {
         $contextClass = $action->getContextClass();
         $hasFakeState = is_subclass_of($contextClass, HasFakeStateInterface::class);
@@ -224,7 +249,8 @@ class ActionService
                 'nullable',
                 'array',
                 function (string $attribute, mixed $collectionStates, \Closure $fail) use ($stateSchema) {
-                    if (! is_array($collectionStates)) {
+                    // without state schema, states are rejected above
+                    if (! is_array($collectionStates) || $stateSchema === null) {
                         return;
                     }
                     foreach ($collectionStates as $i => $matrixStates) {
@@ -246,6 +272,10 @@ class ActionService
         ]);
     }
 
+    /**
+     * @param  class-string<HasFakeStateInterface>  $hasFakeStateClass
+     * @return array{without_value: list<mixed>, with_value: array<string, mixed>}
+     */
     private function getFakeStateSchema(string $hasFakeStateClass): array
     {
         $computed = [
@@ -265,9 +295,10 @@ class ActionService
     }
 
     /**
+     * @param  array{without_value: list<mixed>, with_value: array<string, mixed>}  $stateSchema
      * @return bool true if current state is a list and can go deeper
      */
-    private function validateCurrentState(array $stateSchema, $attribute, $value, \Closure $fail, bool $allowList): bool
+    private function validateCurrentState(array $stateSchema, string $attribute, mixed $value, \Closure $fail, bool $allowList): bool
     {
         if (is_string($value)) {
             if (! in_array($value, $stateSchema['without_value'])) {
@@ -301,6 +332,10 @@ class ActionService
         return true;
     }
 
+    /**
+     * @param  array<mixed>  $collectionStates
+     * @return list<array<mixed>>
+     */
     public function getFlattenedStates(array $collectionStates): array
     {
         $flatenedStates = [];

@@ -6,7 +6,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class QueuedEventActionDispatcher extends EventActionDispatcher implements ShouldQueue
 {
-    public $afterCommit = true;
+    public bool $afterCommit = true;
 
     /**
      * Get the name of the listener's queue connection.

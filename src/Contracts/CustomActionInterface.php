@@ -13,11 +13,15 @@ interface CustomActionInterface
 
     /**
      * Get action settings schema
+     *
+     * @return array<string, mixed>
      */
     public static function getSettingsSchema(?string $eventClassContext = null): array;
 
     /**
      * Get action localized settings schema
+     *
+     * @return array<string, mixed>
      */
     public static function getLocalizedSettingsSchema(?string $eventClassContext = null): array;
 }

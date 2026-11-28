@@ -22,6 +22,9 @@ trait InteractWithSettingsTrait
 
     protected ?LocalizedSetting $forcedLocalizedSetting = null;
 
+    /**
+     * @var array<string, LocalizedSetting|null>
+     */
     private array $localizedSettingCache = [];
 
     /**
@@ -43,6 +46,8 @@ trait InteractWithSettingsTrait
 
         $action = $this->getActionModel();
         // context is only needed to select scoped settings, the action may not use InteractWithContextTrait
+        // (phpstan analyses this trait only in classes that use both traits)
+        // @phpstan-ignore function.alreadyNarrowedType
         $context = method_exists($this, 'getExposedContext') ? $this->getExposedContext(false, false, $useCache) : [];
         if (empty($context)) {
             $setting = $action->defaultSetting ?? throw new MissingSettingException($action, true);
@@ -74,6 +79,9 @@ trait InteractWithSettingsTrait
         return $setting;
     }
 
+    /**
+     * @param  HasLocalePreference|array<string, mixed>|string|null  $locale  an array must contain a 'locale' or 'preferred_locale' key
+     */
     public function getLocaleString(HasLocalePreference|array|string|null $locale): ?string
     {
         if ($locale instanceof HasLocalePreference) {
@@ -95,6 +103,8 @@ trait InteractWithSettingsTrait
      * @param  bool  $useCache  if true, cache localized setting for the action instance,
      *                          and get value from it if exists.
      *                          if false, the setting and context caches are not used either.
+     * @param  HasLocalePreference|array<string, mixed>|string|null  $locale
+     * @param  HasLocalePreference|array<string, mixed>|string|null  $fallbackLocale
      */
     public function getLocalizedSetting(
         HasLocalePreference|array|string|null $locale = null,
@@ -137,6 +147,9 @@ trait InteractWithSettingsTrait
      * @see InteractWithSettingsTrait::getLocalizedSetting()
      *
      * throw an exception if there is no localized settings found
+     *
+     * @param  HasLocalePreference|array<string, mixed>|string|null  $locale
+     * @param  HasLocalePreference|array<string, mixed>|string|null  $fallbackLocale
      */
     public function getLocalizedSettingOrFail(
         HasLocalePreference|array|string|null $locale = null,
@@ -171,6 +184,8 @@ trait InteractWithSettingsTrait
         $this->setting = null;
         $this->localizedSettingCache = [];
         // context cache exists only if the action uses InteractWithContextTrait
+        // (phpstan analyses this trait only in classes that use both traits)
+        // @phpstan-ignore function.alreadyNarrowedType
         if (property_exists($this, 'contextCache')) {
             $this->contextCache = [];
         }

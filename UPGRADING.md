@@ -2,6 +2,23 @@
 
 ## To 18.0
 
+### Native types
+
+Native types have been added to methods and properties that your classes may override or redeclare. Add the same types to your overrides:
+- `AbstractSendEmail`: `handle(): void`, `simulate(): array`, `registerDefaultTimeZone(): void`, `registerGroupedTimeZone(): void`.
+- `AbstractSendManualEmail`: properties `$to`, `$cc`, `$bcc` and `$from` are typed `mixed`.
+- `CallableFromEventTrait` and `CallableManuallyTrait`: `buildFakeInstance(): static`.
+- `InteractWithContextTrait`: property `$contextCache` is typed `array`.
+- `ModelResolver`: `register(): void`, `bind(): void`.
+- `RuleHelper::getSettingsRules()` and `ActionService::getLocalizedSettingsRules()`: `string $prefix`.
+- `QueuedEventActionDispatcher`: property `$afterCommit` is typed `bool`.
+- Controllers: all actions declare their return type (`JsonResource`, `AnonymousResourceCollection` or `Response`).
+
+### Event actions constructor
+
+`CallableFromEventInterface` now declares the constructor `__construct(Action $action, CustomEventInterface $event)`, the one defined by `CallableFromEventTrait`.
+If your event actions override this constructor or implement the interface without the trait, their constructor must be compatible with this signature.
+
 ### Settings cache
 
 `getSetting()` now has a `bool $useCache = true` parameter (see [settings cache](docs/Settings.md#settings-cache)).

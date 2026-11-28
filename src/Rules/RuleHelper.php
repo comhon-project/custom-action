@@ -9,7 +9,11 @@ class RuleHelper
         return config('custom-action.rule_prefix').$ruleName;
     }
 
-    public static function getSettingsRules(array $schema, $prefix = 'settings'): array
+    /**
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    public static function getSettingsRules(array $schema, string $prefix = 'settings'): array
     {
         $rules = [
             $prefix => 'present|array',

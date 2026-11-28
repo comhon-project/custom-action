@@ -2,12 +2,15 @@
 
 namespace Comhon\CustomAction\Models;
 
+use Database\Factories\DefaultSettingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DefaultSetting extends Setting
 {
+    /** @use HasFactory<DefaultSettingFactory> */
     use HasFactory;
+
     use SoftDeletes;
 
     /**
@@ -20,7 +23,7 @@ class DefaultSetting extends Setting
     /**
      * The attributes that should be cast to native types.
      *
-     * @var array
+     * @var array<string, string>
      */
     protected $casts = [
         'settings' => 'array',
@@ -29,7 +32,7 @@ class DefaultSetting extends Setting
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'settings',

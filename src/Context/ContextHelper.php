@@ -12,6 +12,8 @@ class ContextHelper
 {
     /**
      * Extract context from given object instance.
+     *
+     * @return array<string, mixed>
      */
     public static function extractContext(object $object): array
     {
@@ -23,8 +25,9 @@ class ContextHelper
     /**
      * Extract context schemas from given classes and merge them.
      *
-     * @param  array  $classes  for each element extract context schema if element is a class that
-     *                          implements ExposeContextInterface otherwise element is ignored
+     * @param  array<string|null>  $classes  for each element extract context schema if element is a class that
+     *                                       implements ExposeContextInterface otherwise element is ignored
+     * @return array<string, mixed>
      */
     public static function mergeContextSchemas(array $classes): array
     {
@@ -38,6 +41,10 @@ class ContextHelper
 
     /**
      * For each type, return the list of context keys that have the same type.
+     *
+     * @param  array<string, string>  $types  types by key
+     * @param  array<string, mixed>  $contextSchema
+     * @return array<string, string>
      */
     public static function getContextKeyEnumRuleAccordingType(array $types, array $contextSchema, bool $addArrayRule = false): array
     {
@@ -56,6 +63,10 @@ class ContextHelper
         return $contextRules;
     }
 
+    /**
+     * @param  array<string, mixed>  $contextSchema
+     * @return list<string>
+     */
     public static function find(string $type, array $contextSchema): array
     {
         $founds = [];
@@ -67,7 +78,7 @@ class ContextHelper
             }
             if (is_array($rules)) {
                 foreach ($rules as $rule) {
-                    if (is_string($rule) && ($rule == $type || static::isA($rule, $class))) {
+                    if (is_string($rule) && ($rule == $type || self::isA($rule, $class))) {
                         $founds[] = $key;
                     }
                 }
@@ -90,10 +101,14 @@ class ContextHelper
             explode(',', substr($rule, strlen($ruleIsPrefix)))[0]
         );
 
-        return is_a($ruleClass, $class, true);
+        return $ruleClass !== null && is_a($ruleClass, $class, true);
     }
 
-    public static function setTranslationValues(array &$values, array $translations)
+    /**
+     * @param  array<string, mixed>  $values
+     * @param  array<string, \Closure|string>  $translations
+     */
+    public static function setTranslationValues(array &$values, array $translations): void
     {
         $accessValueRecursive = function (&$values, $path, $level, $translator) use (&$accessValueRecursive) {
             $currentKey = $path[$level] ?? null;

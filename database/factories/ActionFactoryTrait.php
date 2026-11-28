@@ -14,11 +14,14 @@ use Comhon\CustomAction\Models\Action;
 use Comhon\CustomAction\Models\DefaultSetting;
 use Comhon\CustomAction\Models\LocalizedSetting;
 use Comhon\CustomAction\Models\ScopedSetting;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 trait ActionFactoryTrait
 {
-    public function withDefaultSettings(?array $defaultSettings = null, ?array $localizedSettingsByLocales = null): Factory
+    /**
+     * @param  array<string, mixed>|null  $defaultSettings
+     * @param  array<string, array<string, mixed>>|null  $localizedSettingsByLocales
+     */
+    public function withDefaultSettings(?array $defaultSettings = null, ?array $localizedSettingsByLocales = null): static
     {
         return $this->afterCreating(function (Action $action) use ($defaultSettings, $localizedSettingsByLocales) {
             $defaultSettings ??= $this->getSettings($action);
@@ -37,7 +40,12 @@ trait ActionFactoryTrait
         });
     }
 
-    public function withScopedSettings(?array $scope, ?array $defaultSettings = null, ?array $localizedSettingsByLocales = null): Factory
+    /**
+     * @param  array<string, mixed>|null  $scope
+     * @param  array<string, mixed>|null  $defaultSettings
+     * @param  array<string, array<string, mixed>>|null  $localizedSettingsByLocales
+     */
+    public function withScopedSettings(?array $scope, ?array $defaultSettings = null, ?array $localizedSettingsByLocales = null): static
     {
         return $this->afterCreating(function (Action $action) use ($scope, $defaultSettings, $localizedSettingsByLocales) {
             $defaultSettings ??= $this->getSettings($action);
@@ -60,6 +68,9 @@ trait ActionFactoryTrait
         });
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function getSettings(Action $action): array
     {
         $actionClass = CustomActionModelResolver::getClass($action->type);
@@ -72,9 +83,13 @@ trait ActionFactoryTrait
             SimpleManualAction::class => ['text' => 'simple text'],
             QueuedManualAction::class => ['text' => 'simple text'],
             ComplexManualAction::class => ['text' => 'text to user {{ user.id }} {{ user.translation.translate() }}'],
+            default => throw new \Exception("no default settings for action {$action->type}"),
         };
     }
 
+    /**
+     * @return array<string, array<string, mixed>>
+     */
     private function getLocalizedSettings(Action $action): array
     {
         $actionClass = CustomActionModelResolver::getClass($action->type);
@@ -87,9 +102,13 @@ trait ActionFactoryTrait
             SimpleManualAction::class => ['en' => ['localized_text' => 'localized simple text']],
             QueuedManualAction::class => ['en' => ['localized_text' => 'localized simple text']],
             ComplexManualAction::class => ['en' => ['localized_text' => 'localized text to user {{ user.id }} {{ user.translation.translate() }}']],
+            default => throw new \Exception("no default localized settings for action {$action->type}"),
         };
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function getScope(Action $action): array
     {
         $actionClass = CustomActionModelResolver::getClass($action->type);
@@ -97,6 +116,7 @@ trait ActionFactoryTrait
         return match ($actionClass) {
             ComplexEventAction::class => ['user.name' => 'doe'],
             ComplexManualAction::class => ['user.name' => 'doe'],
+            default => throw new \Exception("no default scope for action {$action->type}"),
         };
     }
 }

@@ -13,7 +13,6 @@ use Comhon\CustomAction\Facades\CustomActionModelResolver;
 use Comhon\CustomAction\Models\EventAction;
 use Comhon\CustomAction\Models\EventListener;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * @extends Factory<EventAction>
@@ -25,7 +24,7 @@ class EventActionFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<Model>
+     * @var class-string<EventAction>
      */
     protected $model = EventAction::class;
 
@@ -43,7 +42,7 @@ class EventActionFactory extends Factory
         ];
     }
 
-    public function action(string $actionClass, null|string|object $eventClassOrEventListener = null): Factory
+    public function action(string $actionClass, null|string|EventListener $eventClassOrEventListener = null): static
     {
         if (! is_subclass_of($actionClass, CallableFromEventInterface::class)) {
             throw new \Exception('given action is an event action, must be a manual action');
@@ -56,7 +55,7 @@ class EventActionFactory extends Factory
                     QueuedEventAction::class => MySimpleEvent::class,
                     FailingEventAction::class => MySimpleEvent::class,
                     ComplexEventAction::class => MyComplexEvent::class,
-                    SimpleEventAction::class => MySimpleEvent::class,
+                    default => throw new \Exception("no default event for action $actionClass"),
                 };
             }
 

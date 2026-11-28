@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\UserWithoutPreference;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * @extends Factory<UserWithoutPreference>
@@ -14,16 +13,16 @@ class UserWithoutPreferenceFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<Model>
+     * @var class-string<UserWithoutPreference>
      */
     protected $model = UserWithoutPreference::class;
 
     /**
      * Define the model's default state.
      *
-     * @return array
+     * @return array<string, mixed>
      */
-    public function definition()
+    public function definition(): array
     {
         return [
             'name' => str_replace("'", '', fake()->lastName()),

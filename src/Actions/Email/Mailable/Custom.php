@@ -25,12 +25,16 @@ class Custom extends Mailable
 
     /**
      * The replacements, a closure is wrapped to be serializable when the mail is queued.
+     *
+     * @var array<string, mixed>|SerializableClosure
      */
     private array|SerializableClosure $replacements;
 
     /**
      * Replacements returned by the closure at the first render, reused by the following ones
      * (subject and body are rendered separately, with the same render options).
+     *
+     * @var array<string, mixed>|null
      */
     private ?array $resolvedReplacements = null;
 
@@ -41,11 +45,11 @@ class Custom extends Mailable
     /**
      * Create a new message instance.
      *
-     * @param  array  $mail  mail informations (handled keys: subject, body, attachments, from)
-     * @param  array|\Closure(RenderContext): array  $replacements  values that may be replaced in mail content,
-     *                                                              or a closure called at render time that returns them.
-     *                                                              If the mail is queued, what the closure captures (`use`, arrow function, `$this`)
-     *                                                              must be serializable (no closure, nor object holding one).
+     * @param  array<string, mixed>  $mail  mail informations (handled keys: subject, body, attachments, from)
+     * @param  array<string, mixed>|\Closure(RenderContext): array<string, mixed>  $replacements  values that may be replaced in mail content,
+     *                                                                                            or a closure called at render time that returns them.
+     *                                                                                            If the mail is queued, what the closure captures (`use`, arrow function, `$this`)
+     *                                                                                            must be serializable (no closure, nor object holding one).
      * @param  RenderOptions|null  $renderOptions  the locale and timezones of the render
      */
     public function __construct(
@@ -73,24 +77,29 @@ class Custom extends Mailable
 
     /**
      * Get the replacements to render. The result of a closure is resolved at the first render, then reused.
+     *
+     * @return array<string, mixed>|\Closure(RenderContext): array<string, mixed>
      */
     private function resolveReplacements(): array|\Closure
     {
-        if (! $this->replacements instanceof SerializableClosure) {
-            return $this->replacements;
+        $replacements = $this->replacements;
+        if (! $replacements instanceof SerializableClosure) {
+            return $replacements;
         }
 
-        return function (RenderContext $context): array {
-            if ($this->resolvedReplacements === null) {
-                $resolved = $this->replacements->getClosure()($context);
+        return function (RenderContext $context) use ($replacements): array {
+            $resolved = $this->resolvedReplacements;
+            if ($resolved === null) {
+                $resolved = $replacements->getClosure()($context);
 
                 // a Traversable (e.g. a generator) can be iterated only once
-                $this->resolvedReplacements = $resolved instanceof \Traversable
+                $resolved = $resolved instanceof \Traversable
                     ? iterator_to_array($resolved)
                     : $resolved;
+                $this->resolvedReplacements = $resolved;
             }
 
-            return $this->resolvedReplacements;
+            return $resolved;
         };
     }
 
@@ -158,6 +167,8 @@ class Custom extends Mailable
 
     /**
      * Get the attachments for the message.
+     *
+     * @return list<Attachable|BaseAttachment>
      */
     public function attachments(): array
     {

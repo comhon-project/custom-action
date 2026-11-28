@@ -10,9 +10,6 @@ use Comhon\ModelResolverContract\ModelResolverInterface;
  * @method void bind(string $uniqueName, string $class)
  * @method ?string getUniqueName(string $class)
  * @method ?string getClass(string $uniqueName)
- * @method \Comhon\ModelResolverContract\ModelResolverInterface getResolver()
- * @method void isAllowedAction(string $uniqueName)
- * @method void isAllowedEvent(string $uniqueName)
  */
 class CustomActionModelResolver
 {
@@ -31,7 +28,9 @@ class CustomActionModelResolver
      */
     public function isAllowedAction(string $uniqueName): bool
     {
-        return is_subclass_of($this->resolver->getClass($uniqueName), CustomActionInterface::class);
+        $class = $this->resolver->getClass($uniqueName);
+
+        return $class !== null && is_subclass_of($class, CustomActionInterface::class);
     }
 
     /**
@@ -39,14 +38,16 @@ class CustomActionModelResolver
      */
     public function isAllowedEvent(string $uniqueName): bool
     {
-        return is_subclass_of($this->resolver->getClass($uniqueName), CustomEventInterface::class);
+        $class = $this->resolver->getClass($uniqueName);
+
+        return $class !== null && is_subclass_of($class, CustomEventInterface::class);
     }
 
     /**
      * Dynamically call the model resolver instance.
      *
      * @param  string  $method
-     * @param  array  $parameters
+     * @param  array<mixed>  $parameters
      * @return mixed
      */
     public function __call($method, $parameters)

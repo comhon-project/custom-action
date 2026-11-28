@@ -2,12 +2,15 @@
 
 namespace Comhon\CustomAction\Models;
 
+use Database\Factories\ManualActionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ManualAction extends Action
 {
+    /** @use HasFactory<ManualActionFactory> */
     use HasFactory;
+
     use SoftDeletes;
 
     /**

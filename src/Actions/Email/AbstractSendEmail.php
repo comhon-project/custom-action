@@ -25,8 +25,10 @@ use Comhon\CustomAction\Rules\RuleHelper;
 use Comhon\TemplateRenderer\RenderContext;
 use Comhon\TemplateRenderer\RenderOptions;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Mail\Attachable;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Mail\Attachment;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -77,7 +79,7 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
     /**
      * Get email recipents
      *
-     * @return array{to: mixed, cc: mixed, bcc: mixed}
+     * @return array<'to'|'cc'|'bcc', mixed> recipients by recipient type
      */
     abstract protected function getRecipients(): array;
 
@@ -97,6 +99,8 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
 
     /**
      * Get email attachements
+     *
+     * @return iterable<string|Attachable|Attachment>|null
      */
     abstract protected function getAttachments(LocalizedSetting $localizedSetting): ?iterable;
 
@@ -110,14 +114,14 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
         return $this;
     }
 
-    public static function registerDefaultTimeZone(string|\Closure|null $timeZone)
+    public static function registerDefaultTimeZone(string|\Closure|null $timeZone): void
     {
-        static::$defaultTimeZone = $timeZone;
+        self::$defaultTimeZone = $timeZone;
     }
 
-    public static function registerGroupedTimeZone(string|\Closure|null $timeZone)
+    public static function registerGroupedTimeZone(string|\Closure|null $timeZone): void
     {
-        static::$groupedTimeZone = $timeZone;
+        self::$groupedTimeZone = $timeZone;
     }
 
     /**
@@ -144,6 +148,8 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
      * Get action common context schema.
      *
      * Common context is the context that is the same for all recipients
+     *
+     * @return array<string, mixed>|null
      */
     protected static function getCommonContextSchema(): ?array
     {
@@ -172,13 +178,13 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
      */
     protected function getGroupedTimezone(): string
     {
-        if (! isset(static::$groupedTimeZone)) {
+        if (! isset(self::$groupedTimeZone)) {
             return $this->getDefaultTimezone();
         }
 
-        return static::$groupedTimeZone instanceof \Closure
-            ? (static::$groupedTimeZone)()
-            : static::$groupedTimeZone;
+        return self::$groupedTimeZone instanceof \Closure
+            ? (self::$groupedTimeZone)()
+            : self::$groupedTimeZone;
     }
 
     /**
@@ -186,13 +192,13 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
      */
     protected function getDefaultTimezone(?string $preferredTimezone = null): string
     {
-        if (! isset(static::$defaultTimeZone)) {
+        if (! isset(self::$defaultTimeZone)) {
             return config('app.timezone');
         }
 
-        return static::$defaultTimeZone instanceof \Closure
-            ? (static::$defaultTimeZone)($preferredTimezone)
-            : static::$defaultTimeZone;
+        return self::$defaultTimeZone instanceof \Closure
+            ? (self::$defaultTimeZone)($preferredTimezone)
+            : self::$defaultTimeZone;
     }
 
     private function buildEmailDataConainer(): EmailData
@@ -210,6 +216,7 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
      * The closure is static and only captures the context and class names,
      * so it can be serialized with the mail when it is queued.
      *
+     * @param  array<string, mixed>  $context
      * @param  class-string[]  $contextClasses
      */
     private static function makeReplacements(array $context, array $contextClasses): \Closure
@@ -235,6 +242,9 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
         };
     }
 
+    /**
+     * @return array<mixed> the recipients, or a single collection of all recipients if they are grouped
+     */
     private function getTos(EmailData $emailData): array
     {
         $tos = $emailData->to;
@@ -254,7 +264,7 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
     /**
      * @param  bool  $prepare  if true, the mail is fully built now (templates rendered, attachments resolved)
      */
-    private function buildCustomMailable(EmailData $emailData, $to, bool $prepare = false): CustomMailable
+    private function buildCustomMailable(EmailData $emailData, mixed $to, bool $prepare = false): CustomMailable
     {
         // if $to is a collection, that means there are several recipients for one mail.
         if ($to instanceof Collection) {
@@ -301,7 +311,10 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
         return new CustomMailable($mailable, $normalizedTo);
     }
 
-    final protected function getLocalizedMailInfos(LocalizedSetting $localizedSetting, ?Address $from)
+    /**
+     * @return array{from: Address|null, subject: string, body: string, attachments: iterable<string|Attachable|Attachment>|null}
+     */
+    final protected function getLocalizedMailInfos(LocalizedSetting $localizedSetting, ?Address $from): array
     {
         return [
             'from' => $from,
@@ -311,17 +324,21 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
         ];
     }
 
+    /**
+     * @param  iterable<mixed>  $values
+     * @return list<Address>
+     */
     final protected function normalizeAddresses(iterable $values): array
     {
         return EmailHelper::normalizeAddresses($values);
     }
 
-    final protected function normalizeAddress($value): Address
+    final protected function normalizeAddress(mixed $value): Address
     {
         return EmailHelper::normalizeAddress($value);
     }
 
-    public function handle()
+    public function handle(): void
     {
         $sendMethod = $this->sendAsynchronously ? 'queue' : 'send';
         $emailData = $this->buildEmailDataConainer();
@@ -353,7 +370,10 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
         }
     }
 
-    public function simulate()
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function simulate(): array
     {
         $simulations = [];
         $emailData = $this->buildEmailDataConainer();

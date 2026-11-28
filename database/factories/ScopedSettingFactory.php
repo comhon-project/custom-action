@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use Comhon\CustomAction\Models\ScopedSetting;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * @extends Factory<ScopedSetting>
@@ -14,7 +13,7 @@ class ScopedSettingFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<Model>
+     * @var class-string<ScopedSetting>
      */
     protected $model = ScopedSetting::class;
 

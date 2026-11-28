@@ -7,11 +7,16 @@ use Comhon\CustomAction\Context\ContextHelper;
 use Comhon\CustomAction\Facades\CustomActionModelResolver;
 use Comhon\CustomAction\Models\LocalizedSetting;
 use Comhon\CustomAction\Rules\RuleHelper;
+use Illuminate\Contracts\Mail\Attachable;
+use Illuminate\Mail\Attachment;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Support\Arr;
 
 abstract class AbstractSendGenericEmail extends AbstractSendEmail
 {
+    /**
+     * @return list<'to'|'cc'|'bcc'>
+     */
     public static function getCustomizableRecipientTypes(): array
     {
         return static::RECIPIENT_TYPES;
@@ -69,7 +74,8 @@ abstract class AbstractSendGenericEmail extends AbstractSendEmail
         }
         $mailable = $settingsFrom['static']['mailable'] ?? null;
         if ($mailable) {
-            $class = CustomActionModelResolver::getClass($mailable['from_type']);
+            $class = CustomActionModelResolver::getClass($mailable['from_type'])
+                ?? throw new SendEmailActionException($this->getSetting(), "invalid from type '{$mailable['from_type']}'");
             $froms[] = $class::find($mailable['from_id']);
         }
         $email = $settingsFrom['static']['email'] ?? null;
@@ -160,18 +166,26 @@ abstract class AbstractSendGenericEmail extends AbstractSendEmail
             ?? throw new SendEmailActionException($this->getSetting(), 'localized settings body is not defined');
     }
 
+    /**
+     * @return iterable<string|Attachable|Attachment>|null
+     */
     protected function getAttachments(LocalizedSetting $localizedSetting): ?iterable
     {
-        if (! isset($this->getSetting()->settings['attachments'])) {
+        // context keys of the attachments
+        $properties = $this->getSetting()->settings['attachments'] ?? null;
+        if (! is_array($properties)) {
             return [];
         }
         $context = $this->getExposedContext();
 
-        return collect($this->getSetting()->settings['attachments'])
+        return collect($properties)
             ->map(fn ($property) => Arr::get($context, $property))
             ->filter(fn ($path) => $path != null);
     }
 
+    /**
+     * @return array<string, array<mixed>> mailable entities by unique name, then by id
+     */
     protected function loadStaticMailableEntities(): array
     {
         $recipients = $this->getSetting()->settings['recipients'] ?? null;
@@ -195,7 +209,8 @@ abstract class AbstractSendGenericEmail extends AbstractSendEmail
             }
 
             foreach ($mailableIds as $uniqueName => $ids) {
-                $class = CustomActionModelResolver::getClass($uniqueName);
+                $class = CustomActionModelResolver::getClass($uniqueName)
+                    ?? throw new SendEmailActionException($this->getSetting(), "invalid mailable type '$uniqueName'");
                 $mailableEntities[$uniqueName] = $class::find($ids)->keyBy('id')->all();
             }
         }

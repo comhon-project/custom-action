@@ -6,6 +6,7 @@ use Comhon\CustomAction\Models\DefaultSetting;
 use Comhon\CustomAction\Models\LocalizedSetting;
 use Comhon\CustomAction\Services\ActionService;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class DefaultSettingController extends Controller
@@ -13,7 +14,7 @@ class DefaultSettingController extends Controller
     /**
      * Display action settings.
      */
-    public function show(DefaultSetting $defaultSetting)
+    public function show(DefaultSetting $defaultSetting): JsonResource
     {
         $this->authorize('view', $defaultSetting);
 
@@ -23,7 +24,7 @@ class DefaultSettingController extends Controller
     /**
      * Update action settings.
      */
-    public function update(Request $request, ActionService $actionService, DefaultSetting $defaultSetting)
+    public function update(Request $request, ActionService $actionService, DefaultSetting $defaultSetting): JsonResource
     {
         $this->authorize('update', $defaultSetting);
 
@@ -37,7 +38,7 @@ class DefaultSettingController extends Controller
     /**
      * Store localized settings.
      */
-    public function storeDefaultLocalizedSetting(Request $request, ActionService $actionService, DefaultSetting $defaultSetting)
+    public function storeDefaultLocalizedSetting(Request $request, ActionService $actionService, DefaultSetting $defaultSetting): JsonResource
     {
         $this->authorize('create', [LocalizedSetting::class, $defaultSetting]);
 
@@ -47,7 +48,7 @@ class DefaultSettingController extends Controller
     /**
      * Display list of localized settings.
      */
-    public function listDefaultLocalizedSettings(DefaultSetting $defaultSetting)
+    public function listDefaultLocalizedSettings(DefaultSetting $defaultSetting): AnonymousResourceCollection
     {
         $this->authorize('view', $defaultSetting);
 

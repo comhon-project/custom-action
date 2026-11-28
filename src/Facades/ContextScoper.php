@@ -6,8 +6,8 @@ use Comhon\CustomAction\Contracts\ContextScoperInterface;
 use Illuminate\Support\Facades\Facade;
 
 /**
- * @method static \Illuminate\Support\Collection|array getEventListeners(\Illuminate\Database\Eloquent\Builder $query, array $context)
- * @method static \Illuminate\Support\Collection|array getScopedSettings(\Comhon\CustomAction\Models\Action $action, array $context)
+ * @method static \Illuminate\Support\Collection<int, \Comhon\CustomAction\Models\EventListener>|array<int, \Comhon\CustomAction\Models\EventListener> getEventListeners(\Illuminate\Database\Eloquent\Builder<\Comhon\CustomAction\Models\EventListener> $query, array<string, mixed> $context)
+ * @method static \Illuminate\Support\Collection<int, \Comhon\CustomAction\Models\ScopedSetting>|array<int, \Comhon\CustomAction\Models\ScopedSetting> getScopedSettings(\Comhon\CustomAction\Models\Action $action, array<string, mixed> $context)
  *
  * @see \Comhon\CustomAction\Context\ContextScoper
  */

@@ -5,7 +5,6 @@ namespace Database\Factories;
 use Comhon\CustomAction\Models\DefaultSetting;
 use Comhon\CustomAction\Models\LocalizedSetting;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * @extends Factory<LocalizedSetting>
@@ -15,7 +14,7 @@ class LocalizedSettingFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<Model>
+     * @var class-string<LocalizedSetting>
      */
     protected $model = LocalizedSetting::class;
 
@@ -40,7 +39,8 @@ class LocalizedSettingFactory extends Factory
     public function configure(): static
     {
         return $this->afterMaking(function (LocalizedSetting $actionLocalizedSettings) {
-            if (! $actionLocalizedSettings->localizable) {
+            // the model is not saved yet, the localizable may not be set
+            if ($actionLocalizedSettings->getAttribute('localizable_id') === null) {
                 $actionLocalizedSettings->localizable()->associate(DefaultSetting::factory()->create());
             }
         });

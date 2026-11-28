@@ -6,7 +6,6 @@ use Comhon\CustomAction\Contracts\CallableFromEventInterface;
 use Comhon\CustomAction\Facades\CustomActionModelResolver;
 use Comhon\CustomAction\Models\ManualAction;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * @extends Factory<ManualAction>
@@ -18,7 +17,7 @@ class ManualActionFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<Model>
+     * @var class-string<ManualAction>
      */
     protected $model = ManualAction::class;
 
@@ -34,7 +33,7 @@ class ManualActionFactory extends Factory
         ];
     }
 
-    public function action(string $actionClass): Factory
+    public function action(string $actionClass): static
     {
         if (is_subclass_of($actionClass, CallableFromEventInterface::class)) {
             throw new \Exception('given action is an event action, must be a manual action');

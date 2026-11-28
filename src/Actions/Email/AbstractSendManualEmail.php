@@ -5,20 +5,24 @@ namespace Comhon\CustomAction\Actions\Email;
 use Comhon\CustomAction\Actions\CallableManuallyTrait;
 use Comhon\CustomAction\Models\LocalizedSetting;
 use Illuminate\Contracts\Mail\Attachable;
+use Illuminate\Mail\Attachment;
 use Illuminate\Mail\Mailables\Address;
 
 class AbstractSendManualEmail extends AbstractSendGenericEmail
 {
     use CallableManuallyTrait;
 
-    protected $to = null;
+    protected mixed $to = null;
 
-    protected $cc = null;
+    protected mixed $cc = null;
 
-    protected $bcc = null;
+    protected mixed $bcc = null;
 
-    protected $from = null;
+    protected mixed $from = null;
 
+    /**
+     * @var iterable<string|Attachable|Attachment>|null
+     */
     protected ?iterable $attachments = null;
 
     protected ?string $subject = null;
@@ -27,11 +31,14 @@ class AbstractSendManualEmail extends AbstractSendGenericEmail
 
     protected ?bool $grouped = null;
 
+    /**
+     * @param  iterable<string|Attachable|Attachment>|null  $attachments
+     */
     public function __construct(
-        $to = null,
-        $cc = null,
-        $bcc = null,
-        $from = null,
+        mixed $to = null,
+        mixed $cc = null,
+        mixed $bcc = null,
+        mixed $from = null,
         ?iterable $attachments = null,
         ?string $subject = null,
         ?string $body = null,
@@ -57,7 +64,7 @@ class AbstractSendManualEmail extends AbstractSendGenericEmail
     /**
      * Get email recipents
      *
-     * @return array{to: mixed, cc: mixed, bcc: mixed}
+     * @return array<'to'|'cc'|'bcc', mixed> recipients by recipient type
      */
     protected function getRecipients(): array
     {
@@ -82,6 +89,9 @@ class AbstractSendManualEmail extends AbstractSendGenericEmail
         return $this->body ?? parent::getBody($localizedSetting);
     }
 
+    /**
+     * @return iterable<string|Attachable|Attachment>|null
+     */
     protected function getAttachments(LocalizedSetting $localizedSetting): ?iterable
     {
         return $this->attachments ?? parent::getAttachments($localizedSetting);
@@ -92,28 +102,28 @@ class AbstractSendManualEmail extends AbstractSendGenericEmail
         return $this->grouped ?? parent::shouldGroupRecipients();
     }
 
-    public function from($from): static
+    public function from(mixed $from): static
     {
         $this->from = $from;
 
         return $this;
     }
 
-    public function to($users): static
+    public function to(mixed $users): static
     {
         $this->to = $users;
 
         return $this;
     }
 
-    public function cc($users): static
+    public function cc(mixed $users): static
     {
         $this->cc = $users;
 
         return $this;
     }
 
-    public function bcc($users): static
+    public function bcc(mixed $users): static
     {
         $this->bcc = $users;
 

@@ -2,12 +2,20 @@
 
 namespace Comhon\CustomAction\Models;
 
+use Database\Factories\ScopedSettingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @property string $name
+ * @property array<string, mixed> $scope
+ * @property int|null $priority
+ */
 class ScopedSetting extends Setting
 {
+    /** @use HasFactory<ScopedSettingFactory> */
     use HasFactory;
+
     use SoftDeletes;
 
     /**
@@ -20,7 +28,7 @@ class ScopedSetting extends Setting
     /**
      * The attributes that should be cast to native types.
      *
-     * @var array
+     * @var array<string, string>
      */
     protected $casts = [
         'scope' => 'array',
@@ -30,7 +38,7 @@ class ScopedSetting extends Setting
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'name',

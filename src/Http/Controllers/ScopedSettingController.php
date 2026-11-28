@@ -6,7 +6,9 @@ use Comhon\CustomAction\Models\LocalizedSetting;
 use Comhon\CustomAction\Models\ScopedSetting;
 use Comhon\CustomAction\Services\ActionService;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class ScopedSettingController extends Controller
@@ -14,7 +16,7 @@ class ScopedSettingController extends Controller
     /**
      * Display action scoped settings.
      */
-    public function show(ScopedSetting $scopedSetting)
+    public function show(ScopedSetting $scopedSetting): JsonResource
     {
         $this->authorize('view', $scopedSetting);
 
@@ -24,7 +26,7 @@ class ScopedSettingController extends Controller
     /**
      * Update action scoped settings.
      */
-    public function update(Request $request, ActionService $actionService, ScopedSetting $scopedSetting)
+    public function update(Request $request, ActionService $actionService, ScopedSetting $scopedSetting): JsonResource
     {
         $this->authorize('update', $scopedSetting);
 
@@ -39,7 +41,7 @@ class ScopedSettingController extends Controller
     /**
      * Delete action scoped settings.
      */
-    public function destroy(ScopedSetting $scopedSetting)
+    public function destroy(ScopedSetting $scopedSetting): Response
     {
         $this->authorize('delete', $scopedSetting);
 
@@ -53,7 +55,7 @@ class ScopedSettingController extends Controller
     /**
      * Store localized settings.
      */
-    public function storeScopedLocalizedSetting(Request $request, ActionService $actionService, ScopedSetting $scopedSetting)
+    public function storeScopedLocalizedSetting(Request $request, ActionService $actionService, ScopedSetting $scopedSetting): JsonResource
     {
         $this->authorize('create', [LocalizedSetting::class, $scopedSetting]);
 
@@ -63,7 +65,7 @@ class ScopedSettingController extends Controller
     /**
      * Display list of localized settings.
      */
-    public function listScopedLocalizedSettings(ScopedSetting $scopedSetting)
+    public function listScopedLocalizedSettings(ScopedSetting $scopedSetting): AnonymousResourceCollection
     {
         $this->authorize('view', $scopedSetting);
 

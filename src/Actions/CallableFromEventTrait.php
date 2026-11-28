@@ -30,13 +30,15 @@ trait CallableFromEventTrait
     /**
      * Ensure the faked class does not modify the database.
      * Otherwise, wrap this call in a non-committed database transaction.
+     *
+     * @param  array<mixed>|null  $state
      */
     public static function buildFakeInstance(
         EventAction $eventAction,
         ?DefaultSetting $setting = null,
         ?LocalizedSetting $localizedSetting = null,
         ?array $state = null,
-    ) {
+    ): static {
         $eventClass = $eventAction->eventListener->getEventClass();
         if (! is_subclass_of($eventClass, FakableInterface::class)) {
             throw new SimulateActionException("cannot simulate action, event {$eventAction->eventListener->event} is not fakable");

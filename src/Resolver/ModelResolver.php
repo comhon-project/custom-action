@@ -11,15 +11,20 @@ use Comhon\ModelResolverContract\ModelResolverInterface;
  */
 class ModelResolver implements ModelResolverInterface
 {
-    private $map = [
+    /**
+     * @var array<string, string>
+     */
+    private array $map = [
         'send-automatic-email' => SendAutomaticEmail::class,
         'queue-automatic-email' => QueueAutomaticEmail::class,
     ];
 
     /**
      * register model bindings and scopes
+     *
+     * @param  array<string, class-string>  $bindings
      */
-    public function register(array $bindings, bool $reset = false)
+    public function register(array $bindings, bool $reset = false): void
     {
         $this->map = $reset ? $bindings : array_merge($this->map, $bindings);
     }
@@ -27,7 +32,7 @@ class ModelResolver implements ModelResolverInterface
     /**
      * Bind a unique name to a class.
      */
-    public function bind(string $uniqueName, string $class)
+    public function bind(string $uniqueName, string $class): void
     {
         $this->map[$uniqueName] = $class;
     }

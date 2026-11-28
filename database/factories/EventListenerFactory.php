@@ -6,7 +6,6 @@ use Comhon\CustomAction\Contracts\CustomEventInterface;
 use Comhon\CustomAction\Facades\CustomActionModelResolver;
 use Comhon\CustomAction\Models\EventListener;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * @extends Factory<EventListener>
@@ -16,7 +15,7 @@ class EventListenerFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<Model>
+     * @var class-string<EventListener>
      */
     protected $model = EventListener::class;
 
@@ -34,7 +33,7 @@ class EventListenerFactory extends Factory
         ];
     }
 
-    public function event(string $eventClass): Factory
+    public function event(string $eventClass): static
     {
         if (! is_subclass_of($eventClass, CustomEventInterface::class)) {
             throw new \Exception('given event must be instance of CustomEventInterface');

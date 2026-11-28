@@ -51,7 +51,7 @@ class CustomActionServiceProvider extends PackageServiceProvider
             ->hasConsoleCommand(GenerateActionCommand::class);
     }
 
-    public function packageRegistered()
+    public function packageRegistered(): void
     {
         $this->app->singleton(CustomActionModelResolver::class);
         $this->app->singletonIf(ModelResolverInterface::class, ModelResolver::class);
@@ -59,7 +59,7 @@ class CustomActionServiceProvider extends PackageServiceProvider
         $this->app->scoped(ActionService::class);
     }
 
-    public function packageBooted()
+    public function packageBooted(): void
     {
         $eventActionDispatcher = config('custom-action.event_action_dispatcher.should_queue')
             ? QueuedEventActionDispatcher::class
@@ -73,7 +73,7 @@ class CustomActionServiceProvider extends PackageServiceProvider
         $this->publishFiles();
     }
 
-    public function registerPolicies()
+    public function registerPolicies(): void
     {
         if (config('custom-action.use_policies')) {
             $policies = Gate::policies();
@@ -104,7 +104,7 @@ class CustomActionServiceProvider extends PackageServiceProvider
         }
     }
 
-    public function registerRules()
+    public function registerRules(): void
     {
         Validator::extend(RuleHelper::getRuleName('model_reference'), ModelReference::class);
         Validator::extend(RuleHelper::getRuleName('is'), IsInstanceOf::class);
@@ -112,7 +112,7 @@ class CustomActionServiceProvider extends PackageServiceProvider
         Validator::extend(RuleHelper::getRuleName('html_template'), HtmlTemplate::class);
     }
 
-    public function registerMorphMapModels()
+    public function registerMorphMapModels(): void
     {
         Relation::morphMap([
             'default-setting' => DefaultSetting::class,
@@ -122,13 +122,13 @@ class CustomActionServiceProvider extends PackageServiceProvider
         ]);
     }
 
-    public function bindModels()
+    public function bindModels(): void
     {
         FacadesCustomActionModelResolver::bind('stored-file', StoredFileInterface::class);
         FacadesCustomActionModelResolver::bind('mailable-entity', MailableEntityInterface::class);
     }
 
-    public function publishFiles()
+    public function publishFiles(): void
     {
         if ($this->app->runningInConsole()) {
             $this->publishes([

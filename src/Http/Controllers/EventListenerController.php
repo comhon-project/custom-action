@@ -5,7 +5,9 @@ namespace Comhon\CustomAction\Http\Controllers;
 use Comhon\CustomAction\Facades\CustomActionModelResolver;
 use Comhon\CustomAction\Models\EventListener;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -14,7 +16,7 @@ class EventListenerController extends Controller
     /**
      * Store event listener.
      */
-    public function store(Request $request, $eventUniqueName)
+    public function store(Request $request, string $eventUniqueName): JsonResource
     {
         if (! CustomActionModelResolver::isAllowedEvent($eventUniqueName)) {
             throw new NotFoundHttpException('not found');
@@ -33,7 +35,7 @@ class EventListenerController extends Controller
     /**
      * Update event listener.
      */
-    public function update(Request $request, EventListener $eventListener)
+    public function update(Request $request, EventListener $eventListener): JsonResource
     {
         $this->authorize('update', $eventListener);
 
@@ -47,7 +49,7 @@ class EventListenerController extends Controller
     /**
      * Delete event listener.
      */
-    public function destroy(EventListener $eventListener)
+    public function destroy(EventListener $eventListener): Response
     {
         $this->authorize('delete', $eventListener);
 
@@ -61,7 +63,7 @@ class EventListenerController extends Controller
     /**
      * Display event listener actions.
      */
-    public function listEventListenerActions(Request $request, EventListener $eventListener)
+    public function listEventListenerActions(Request $request, EventListener $eventListener): AnonymousResourceCollection
     {
         $this->authorize('view', $eventListener);
 
@@ -75,7 +77,10 @@ class EventListenerController extends Controller
         return JsonResource::collection($query->paginate());
     }
 
-    private function validateEventListenerRequest(Request $request)
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateEventListenerRequest(Request $request): array
     {
         return $request->validate([
             'scope' => 'array|nullable',

@@ -40,6 +40,9 @@ class GenerateActionCommand extends Command
     public function handle(): int
     {
         $name = $this->argument('name');
+        if (! is_string($name)) {
+            throw new \InvalidArgumentException('invalid name argument');
+        }
 
         $directory = app()->path('Actions'.DIRECTORY_SEPARATOR.'CustomActions');
         $imports = [];
@@ -136,16 +139,16 @@ class GenerateActionCommand extends Command
     private function getCallableFromOption(): string
     {
         $callable = $this->option('callable');
-        if (! isset(self::INVOKABLE_METHODS[$callable])) {
-            if ($callable) {
+        if (! is_string($callable) || ! isset(self::INVOKABLE_METHODS[$callable])) {
+            if ($callable && is_string($callable)) {
                 $this->error("invalid input callable '{$callable}'");
             }
             $input = $this->choice(
                 'How will you invoke your action?',
                 array_values(self::INVOKABLE_METHODS),
             );
-            $callable = array_search($input, self::INVOKABLE_METHODS);
-            if ($callable === false) {
+            if (! is_string($input) || ($callable = array_search($input, self::INVOKABLE_METHODS)) === false) {
+                $input = is_string($input) ? $input : json_encode($input);
                 throw new \Exception("invalid input callable '$input'");
             }
         }
@@ -156,7 +159,7 @@ class GenerateActionCommand extends Command
     private function getExtendsClassFromOption(): ?string
     {
         $extends = $this->option('extends');
-        if (! $extends) {
+        if (! is_string($extends) || $extends === '') {
             return null;
         }
         $nameSpaces = [
@@ -183,6 +186,9 @@ class GenerateActionCommand extends Command
         throw new \Exception("invalid extends parameter '{$extends}'");
     }
 
+    /**
+     * @param  list<class-string>  $interfaces
+     */
     private function getFunctions(?string $extendsClass, array $interfaces): string
     {
 
@@ -241,9 +247,7 @@ class GenerateActionCommand extends Command
 
             $stringifiedParams = [];
             foreach ($schemaFunc['params'] ?? [] as $param => $schemaParam) {
-                $type = ($schemaParam['type'] ?? null) ? "{$schemaParam['type']} " : '';
-                $default = ($schemaParam['default'] ?? null) ? " = {$schemaParam['default']}" : '';
-                $stringifiedParams[] = "{$type}{$param}{$default}";
+                $stringifiedParams[] = "{$schemaParam['type']} {$param} = {$schemaParam['default']}";
             }
             $stringifiedParams = implode(', ', $stringifiedParams);
 
@@ -265,12 +269,12 @@ class GenerateActionCommand extends Command
     }
 
     private function generateFileContent(
-        $imports,
-        $name,
-        $extends,
-        $implements,
-        $uses,
-        $functions,
+        string $imports,
+        string $name,
+        string $extends,
+        string $implements,
+        string $uses,
+        string $functions,
     ): string {
         return <<<EOT
         <?php

@@ -13,17 +13,24 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
 
 class EmailHelper
 {
-    public static function normalizeAddress($value): Address
+    public static function normalizeAddress(mixed $value): Address
     {
         return match (true) {
             is_string($value) => new Address($value),
             is_array($value) => new Address($value['email'], $value['name'] ?? null),
             $value instanceof MailableEntityInterface => new Address($value->getEmail(), $value->getEmailName()),
             $value instanceof Address => $value,
+            // any object with an email property (e.g. a model that doesn't implement MailableEntityInterface)
+            // @phpstan-ignore property.notFound
             is_object($value) => new Address($value->email, $value->name ?? null),
+            default => throw new \InvalidArgumentException('cannot normalize address of type '.get_debug_type($value)),
         };
     }
 
+    /**
+     * @param  iterable<mixed>  $values
+     * @return list<Address>
+     */
     public static function normalizeAddresses(iterable $values): array
     {
         $addresses = [];
@@ -38,8 +45,10 @@ class EmailHelper
      * if given value is a unique recipient it is wrapped in an array.
      * if given value is considered as a list of recipients, the list is just returned back.
      * it permit to always manipulate lists.
+     *
+     * @return array<mixed>
      */
-    public static function makeRecipientArrayList($value): array
+    public static function makeRecipientArrayList(mixed $value): array
     {
         if ($value === null) {
             return [];
@@ -101,7 +110,9 @@ class EmailHelper
                         throw new CustomMailableException("attachment '{$attachment->as}' content can't be retrieved");
                     }
 
-                    return Attachment::fromData(fn () => $content, $attachment->as)->withMime($attachment->mime);
+                    $resolved = Attachment::fromData(fn () => $content, $attachment->as);
+
+                    return $attachment->mime !== null ? $resolved->withMime($attachment->mime) : $resolved;
                 },
             );
         }

@@ -11,6 +11,7 @@ use Comhon\CustomAction\Models\ScopedSetting;
 use Comhon\CustomAction\Services\ActionService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class EventActionController extends Controller
@@ -20,7 +21,7 @@ class EventActionController extends Controller
     /**
      * Store event listener action.
      */
-    public function store(Request $request, ActionService $actionService, EventListener $eventListener)
+    public function store(Request $request, ActionService $actionService, EventListener $eventListener): JsonResource
     {
         $this->authorize('create', [EventAction::class, $eventListener]);
 
@@ -56,7 +57,7 @@ class EventActionController extends Controller
     /**
      * Show event listener action.
      */
-    public function show(EventAction $eventAction)
+    public function show(EventAction $eventAction): JsonResource
     {
         $this->authorize('view', $eventAction);
 
@@ -66,7 +67,7 @@ class EventActionController extends Controller
     /**
      * update event listener action.
      */
-    public function update(Request $request, EventAction $eventAction)
+    public function update(Request $request, EventAction $eventAction): JsonResource
     {
         $this->authorize('update', $eventAction);
 
@@ -82,7 +83,7 @@ class EventActionController extends Controller
     /**
      * delete event listener action.
      */
-    public function destroy(EventAction $eventAction)
+    public function destroy(EventAction $eventAction): Response
     {
         $this->authorize('delete', $eventAction);
 
@@ -93,7 +94,7 @@ class EventActionController extends Controller
         return response('', 204);
     }
 
-    public function listScopedSettings(Request $request, EventAction $eventAction)
+    public function listScopedSettings(Request $request, EventAction $eventAction): JsonResource
     {
         return $this->listActionScopedSettings($request, $eventAction);
     }
@@ -116,14 +117,17 @@ class EventActionController extends Controller
         return new JsonResource($scopedSetting);
     }
 
-    public function simulate(Request $request, ActionService $actionService, EventAction $eventAction)
+    public function simulate(Request $request, ActionService $actionService, EventAction $eventAction): JsonResource
     {
         $this->authorize('simulate', $eventAction);
 
         return new JsonResource($actionService->simulate($eventAction, $request->input()));
     }
 
-    private function validateStoreRequest(Request $request, EventListener $eventListener)
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateStoreRequest(Request $request, EventListener $eventListener): array
     {
         $eventClass = $eventListener->getEventClass();
         $allowedTypes = collect($eventClass::getAllowedActions())
@@ -137,7 +141,7 @@ class EventActionController extends Controller
                 'in:'.$allowedTypes->implode(','),
                 function (string $attribute, $type, $fail) {
                     $actionClass = CustomActionModelResolver::getClass($type);
-                    if (! is_subclass_of($actionClass, CustomActionInterface::class)) {
+                    if (! $actionClass || ! is_subclass_of($actionClass, CustomActionInterface::class)) {
                         $fail("Action {$type} not found.");
                     }
                 },

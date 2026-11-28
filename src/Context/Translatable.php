@@ -11,15 +11,15 @@ class Translatable
         $this->value = $value instanceof Translatable ? $value->value : $value;
     }
 
-    public function translate()
+    public function translate(): mixed
     {
         return $this->translator instanceof \Closure
             ? ($this->translator)($this->value, app()->getLocale())
             : __($this->translator.$this->value);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
-        return $this->value;
+        return (string) $this->value;
     }
 }

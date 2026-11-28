@@ -7,6 +7,9 @@ use Illuminate\Validation\Validator;
 
 class IsInstanceOf
 {
+    /**
+     * @param  list<string>  $parameters
+     */
     public function validate(string $attribute, mixed $value, array $parameters, Validator $validator): bool
     {
         if (! isset($parameters[0])) {

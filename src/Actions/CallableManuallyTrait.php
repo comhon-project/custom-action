@@ -26,19 +26,22 @@ trait CallableManuallyTrait
     /**
      * Ensure the faked class does not modify the database.
      * Otherwise, wrap this call in a non-committed database transaction.
+     *
+     * @param  array<mixed>|null  $state
      */
     public static function buildFakeInstance(
         ManualAction $manualAction,
         ?DefaultSetting $setting = null,
         ?LocalizedSetting $localizedSetting = null,
         ?array $state = null,
-    ) {
-        if (! is_subclass_of(static::class, FakableInterface::class)) {
-            $actionUniqueName = CustomActionModelResolver::getUniqueName(static::class);
+    ): static {
+        $actionClass = static::class;
+        if (! is_subclass_of($actionClass, FakableInterface::class)) {
+            $actionUniqueName = CustomActionModelResolver::getUniqueName($actionClass);
             throw new SimulateActionException("cannot simulate action, action $actionUniqueName is not fakable");
         }
 
-        $customAction = static::fake($state);
+        $customAction = $actionClass::fake($state);
         $customAction->forcedSetting = $setting;
         $customAction->forcedLocalizedSetting = $localizedSetting;
 
