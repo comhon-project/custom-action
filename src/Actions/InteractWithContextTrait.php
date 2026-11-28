@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Validator;
 
 trait InteractWithContextTrait
 {
-    private $contextCache = [];
+    protected $contextCache = [];
 
     /**
      * get context from action and from event if action is triggered from event

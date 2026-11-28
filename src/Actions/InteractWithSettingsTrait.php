@@ -16,7 +16,7 @@ use Illuminate\Contracts\Translation\HasLocalePreference;
  */
 trait InteractWithSettingsTrait
 {
-    protected Setting $setting;
+    protected ?Setting $setting = null;
 
     protected ?Setting $forcedSetting = null;
 
@@ -24,40 +24,54 @@ trait InteractWithSettingsTrait
 
     private array $localizedSettingCache = [];
 
-    public function getSetting(): Setting
+    /**
+     * Get action setting: the scoped setting that matches the context, otherwise the default setting.
+     *
+     * @param  bool  $useCache  if true, cache setting for the action instance,
+     *                          and get value from it if exists.
+     *                          if false, the context cache is not used either.
+     */
+    public function getSetting(bool $useCache = true): Setting
     {
         if (isset($this->forcedSetting)) {
             return $this->forcedSetting;
         }
 
-        if (! isset($this->setting)) {
-            $action = $this->getActionModel();
-            $context = $this->getExposedContext();
-            if (empty($context)) {
-                $this->setting = $action->defaultSetting ?? throw new MissingSettingException($action, true);
-            } else {
-                $possibleSettings = ContextScoper::getScopedSettings($action, $context);
-
-                if (count($possibleSettings) > 1) {
-                    if ($highestPriority = collect($possibleSettings)->max('priority')) {
-                        $possibleSettings = array_filter(
-                            $possibleSettings,
-                            fn ($setting) => $setting->priority == $highestPriority
-                        );
-                    }
-                }
-                $count = count($possibleSettings);
-
-                $this->setting = match (true) {
-                    $count == 0 => $action->defaultSetting ?? throw new MissingSettingException($action, false),
-                    $count == 1 => reset($possibleSettings),
-                    method_exists($this, 'resolveScopedSettings') => $this->resolveScopedSettings($possibleSettings),
-                    default => throw new UnresolvableScopedSettingException($possibleSettings, get_class($this))
-                };
-            }
+        if ($useCache && isset($this->setting)) {
+            return $this->setting;
         }
 
-        return $this->setting;
+        $action = $this->getActionModel();
+        // context is only needed to select scoped settings, the action may not use InteractWithContextTrait
+        $context = method_exists($this, 'getExposedContext') ? $this->getExposedContext(false, false, $useCache) : [];
+        if (empty($context)) {
+            $setting = $action->defaultSetting ?? throw new MissingSettingException($action, true);
+        } else {
+            // the context scoper may return a collection
+            $possibleSettings = collect(ContextScoper::getScopedSettings($action, $context))->values()->all();
+
+            $highestPriority = collect($possibleSettings)->max('priority');
+            if (count($possibleSettings) > 1 && $highestPriority !== null) {
+                $possibleSettings = array_filter(
+                    $possibleSettings,
+                    fn ($setting) => $setting->priority !== null && $setting->priority == $highestPriority
+                );
+            }
+            $count = count($possibleSettings);
+
+            $setting = match (true) {
+                $count == 0 => $action->defaultSetting ?? throw new MissingSettingException($action, false),
+                $count == 1 => reset($possibleSettings),
+                method_exists($this, 'resolveScopedSettings') => $this->resolveScopedSettings($possibleSettings),
+                default => throw new UnresolvableScopedSettingException($possibleSettings, get_class($this))
+            };
+        }
+
+        if ($useCache) {
+            $this->setting = $setting;
+        }
+
+        return $setting;
     }
 
     public function getLocaleString(HasLocalePreference|array|string|null $locale): ?string
@@ -80,6 +94,7 @@ trait InteractWithSettingsTrait
      *
      * @param  bool  $useCache  if true, cache localized setting for the action instance,
      *                          and get value from it if exists.
+     *                          if false, the setting and context caches are not used either.
      */
     public function getLocalizedSetting(
         HasLocalePreference|array|string|null $locale = null,
@@ -94,12 +109,14 @@ trait InteractWithSettingsTrait
         $fallbackLocale = $this->getLocaleString($fallbackLocale);
         $locales = $fallbackLocale ? [$locale, $fallbackLocale] : [$locale];
 
+        // setting is retrieved at most once, even without cache
+        $setting = null;
         foreach ($locales as $i => $currentLocale) {
             $cached = $useCache ? ($this->localizedSettingCache[$currentLocale] ?? null) : null;
             if ($useCache && $cached && $cached->locale == $currentLocale) {
                 return $cached;
             }
-            $localizedSetting = $cached ?? $this->getSetting()->getLocalizedSetting($currentLocale);
+            $localizedSetting = $cached ?? ($setting ??= $this->getSetting($useCache))->getLocalizedSetting($currentLocale);
 
             if ($useCache) {
                 $this->localizedSettingCache[$currentLocale] = $localizedSetting;
@@ -128,7 +145,7 @@ trait InteractWithSettingsTrait
     ): LocalizedSetting {
         return $this->getLocalizedSetting($locale, $fallbackLocale, $useCache)
             ?? throw new LocalizedSettingNotFoundException(
-                $this->getSetting(),
+                $this->getSetting($useCache),
                 $this->getLocaleString($locale),
                 $this->getLocaleString($fallbackLocale)
             );
@@ -142,5 +159,20 @@ trait InteractWithSettingsTrait
     public function forceSetting(Setting $setting): void
     {
         $this->forcedSetting = $setting;
+        // localized settings may have been cached from the previous setting
+        $this->localizedSettingCache = [];
+    }
+
+    /**
+     * Clear all the action cache (setting, localized settings and context). Forced settings are kept.
+     */
+    protected function clearActionCache(): void
+    {
+        $this->setting = null;
+        $this->localizedSettingCache = [];
+        // context cache exists only if the action uses InteractWithContextTrait
+        if (property_exists($this, 'contextCache')) {
+            $this->contextCache = [];
+        }
     }
 }

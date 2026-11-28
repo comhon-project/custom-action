@@ -136,6 +136,9 @@ $validated = true;
 $context = $this->getExposedContext($withTranslations, $validated);
 ```
 
+By default, the context is cached for the action instance: the next calls return the same context, even if the values it is built from have changed.
+To ignore this cache for a single call, pass `useCache: false`. If your action also uses `InteractWithSettingsTrait` and you want to clear the whole cache, call `clearActionCache()` (see [Settings cache](Settings.md#settings-cache)).
+
 #### Example
 
 For Example your application have an action that send an email, and in the settings of this action, you can customize the email content with an HTML template. It would be nice to have variable substitution. Something like : 

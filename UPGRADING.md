@@ -1,5 +1,18 @@
 # Upgrading
 
+## To 18.0
+
+### Settings cache
+
+`getSetting()` now has a `bool $useCache = true` parameter (see [settings cache](docs/Settings.md#settings-cache)).
+If your actions override `getSetting()`, add this parameter to their signature.
+
+`getLocalizedSetting()` and `getLocalizedSettingOrFail()` called with `useCache: false` now also ignore the cached setting and context:
+the setting is selected again with the current context (before, the cached setting was used).
+
+If your actions declare their own `$setting` or `$contextCache` property, rename it:
+`$setting` is now typed `?Setting` and `$contextCache` is now protected.
+
 ## To 17.1
 
 ### Errors of event actions

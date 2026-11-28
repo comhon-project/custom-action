@@ -3,15 +3,23 @@
 namespace Tests\Feature;
 
 use App\Actions\ComplexManualAction;
+use App\Actions\SettingsInChildAction;
+use App\Actions\SettingsOnlyManualAction;
 use App\Actions\SimpleManualAction;
 use App\Models\User;
+use Comhon\CustomAction\Context\ContextScoper;
 use Comhon\CustomAction\Exceptions\LocalizedSettingNotFoundException;
+use Comhon\CustomAction\Facades\ContextScoper as ContextScoperFacade;
+use Comhon\CustomAction\Facades\CustomActionModelResolver;
+use Comhon\CustomAction\Models\Action;
 use Comhon\CustomAction\Models\DefaultSetting;
 use Comhon\CustomAction\Models\LocalizedSetting;
 use Comhon\CustomAction\Models\ManualAction;
 use Comhon\CustomAction\Models\ScopedSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SetUpWithModelRegistrationTrait;
 use Tests\Support\Utils;
@@ -138,6 +146,123 @@ class InteractWithSettingsTest extends TestCase
         $setting = $action->getSetting();
 
         $this->assertSame($forcedSetting, $setting);
+
+        // forced setting is kept when the action cache is cleared
+        $this->callClearActionCache($action);
+        $this->assertSame($forcedSetting, $action->getSetting());
+    }
+
+    public function test_get_setting_without_context_trait()
+    {
+        CustomActionModelResolver::register(['settings-only-manual-action' => SettingsOnlyManualAction::class]);
+        ManualAction::factory()
+            ->action(SettingsOnlyManualAction::class)
+            ->withDefaultSettings(['text' => 'default'], ['en' => ['localized_text' => 'default']])
+            ->create();
+
+        $action = new SettingsOnlyManualAction;
+        $setting = $action->getSetting();
+        $this->assertInstanceOf(DefaultSetting::class, $setting);
+        $this->assertEquals('default', $setting->settings['text']);
+        $this->assertEquals('default', $action->getLocalizedSetting('en')->settings['localized_text']);
+    }
+
+    public function test_clear_action_cache()
+    {
+        ManualAction::factory()
+            ->action(ComplexManualAction::class)
+            ->withDefaultSettings(['text' => 'default'], ['en' => ['localized_text' => 'default']])
+            ->withScopedSettings(['user.name' => 'doe'], ['text' => 'doe'], ['en' => ['localized_text' => 'doe']])
+            ->create();
+
+        $action = new ComplexManualAction(User::factory()->make(['name' => 'doe']));
+        $this->assertEquals('doe', $action->getExposedContext()['user']['name']);
+        $this->assertEquals('doe', $action->getSetting()->settings['text']);
+        $this->assertEquals('doe', $action->getLocalizedSetting('en')->settings['localized_text']);
+
+        // context, setting and localized setting stay cached until the action cache is cleared
+        $action->user = User::factory()->make(['name' => 'smith']);
+        $this->assertEquals('doe', $action->getExposedContext()['user']['name']);
+        $this->assertEquals('doe', $action->getSetting()->settings['text']);
+        $this->assertEquals('doe', $action->getLocalizedSetting('en')->settings['localized_text']);
+
+        $this->callClearActionCache($action);
+        $this->assertEquals('smith', $action->getExposedContext()['user']['name']);
+        $this->assertEquals('default', $action->getSetting()->settings['text']);
+        $this->assertEquals('default', $action->getLocalizedSetting('en')->settings['localized_text']);
+    }
+
+    public function test_get_setting_without_cache()
+    {
+        ManualAction::factory()
+            ->action(ComplexManualAction::class)
+            ->withDefaultSettings(['text' => 'default'], ['en' => ['localized_text' => 'default']])
+            ->withScopedSettings(['user.name' => 'doe'], ['text' => 'doe'], ['en' => ['localized_text' => 'doe']])
+            ->create();
+
+        $action = new ComplexManualAction(User::factory()->make(['name' => 'doe']));
+        $this->assertEquals('doe', $action->getSetting()->settings['text']);
+        $this->assertEquals('doe', $action->getLocalizedSetting('en')->settings['localized_text']);
+
+        $action->user = User::factory()->make(['name' => 'smith']);
+
+        // without cache, setting is selected with the current context
+        $this->assertEquals('default', $action->getSetting(useCache: false)->settings['text']);
+        $this->assertEquals('default', $action->getLocalizedSetting('en', useCache: false)->settings['localized_text']);
+        $this->assertEquals('default', $action->getLocalizedSettingOrFail('en', useCache: false)->settings['localized_text']);
+
+        // cached values are not modified
+        $this->assertEquals('doe', $action->getExposedContext()['user']['name']);
+        $this->assertEquals('doe', $action->getSetting()->settings['text']);
+        $this->assertEquals('doe', $action->getLocalizedSetting('en')->settings['localized_text']);
+    }
+
+    public function test_clear_action_cache_with_context_trait_in_parent_class()
+    {
+        CustomActionModelResolver::register(['settings-in-child-action' => SettingsInChildAction::class]);
+        ManualAction::factory()
+            ->action(SettingsInChildAction::class)
+            ->withDefaultSettings(['text' => 'default'], [])
+            ->withScopedSettings(['name' => 'doe'], ['text' => 'doe'], [])
+            ->create();
+
+        $action = new SettingsInChildAction('doe');
+        $this->assertEquals('doe', $action->getSetting()->settings['text']);
+
+        $action->name = 'smith';
+        $this->callClearActionCache($action);
+        $this->assertEquals('smith', $action->getExposedContext()['name']);
+        $this->assertEquals('default', $action->getSetting()->settings['text']);
+    }
+
+    public function test_clear_action_cache_without_context_trait()
+    {
+        CustomActionModelResolver::register(['settings-only-manual-action' => SettingsOnlyManualAction::class]);
+        ManualAction::factory()
+            ->action(SettingsOnlyManualAction::class)
+            ->withDefaultSettings(['text' => 'default'], ['en' => ['localized_text' => 'default']])
+            ->create();
+
+        $action = new SettingsOnlyManualAction;
+        $setting = $action->getSetting();
+        $localizedSetting = $action->getLocalizedSetting('en');
+
+        $this->callClearActionCache($action);
+        $this->assertNotSame($setting, $action->getSetting());
+        $this->assertEquals($setting->id, $action->getSetting()->id);
+        $this->assertNotSame($localizedSetting, $action->getLocalizedSetting('en'));
+        $this->assertEquals($localizedSetting->id, $action->getLocalizedSetting('en')->id);
+
+        // the context cache must not be created as a dynamic property
+        $this->assertFalse(property_exists($action, 'contextCache'));
+    }
+
+    /**
+     * clearActionCache is protected, it is called from the action scope.
+     */
+    private function callClearActionCache(object $action): void
+    {
+        (fn () => $this->clearActionCache())->call($action);
     }
 
     public function test_get_highest_priority_settings_success()
@@ -168,5 +293,66 @@ class InteractWithSettingsTest extends TestCase
 
         $this->expectExceptionMessage('cannot resolve conflict between several scoped settings');
         $action->getSetting();
+    }
+
+    public function test_get_highest_priority_settings_with_zero_priority()
+    {
+        $scopedSetting = $this->getActionScopedSetting(ComplexManualAction::class, []);
+        $scopedSetting->forceFill(['priority' => -5])->save();
+        $scopedSetting->replicate()->forceFill(['priority' => null, 'name' => '1'])->save();
+
+        $highestPriority = $scopedSetting->replicate()->forceFill(['priority' => 0, 'name' => '2']);
+        $highestPriority->save();
+
+        $action = new ComplexManualAction(User::factory()->make());
+        $this->assertEquals($highestPriority->id, $action->getSetting()->id);
+    }
+
+    public function test_get_setting_with_context_scoper_returning_collection()
+    {
+        ContextScoperFacade::swap(new class extends ContextScoper
+        {
+            public function getScopedSettings(Action $action, array $context): Collection|array
+            {
+                return collect(parent::getScopedSettings($action, $context));
+            }
+        });
+
+        $scopedSetting = $this->getActionScopedSetting(ComplexManualAction::class, []);
+        $action = new ComplexManualAction(User::factory()->make());
+        $this->assertEquals($scopedSetting->id, $action->getSetting()->id);
+
+        $highestPriority = $scopedSetting->replicate()->forceFill(['priority' => 10, 'name' => '1']);
+        $highestPriority->save();
+        $action = new ComplexManualAction(User::factory()->make());
+        $this->assertEquals($highestPriority->id, $action->getSetting()->id);
+    }
+
+    public function test_force_settings_clears_localized_setting_cache()
+    {
+        $manualAction = ManualAction::factory()
+            ->action(ComplexManualAction::class)
+            ->withDefaultSettings(['text' => 'default'], ['en' => ['localized_text' => 'default']])
+            ->withScopedSettings(['user.name' => 'doe'], ['text' => 'doe'], ['en' => ['localized_text' => 'doe']])
+            ->create();
+
+        $action = new ComplexManualAction(User::factory()->make(['name' => 'smith']));
+        $this->assertEquals('default', $action->getLocalizedSetting('en')->settings['localized_text']);
+
+        $action->forceSetting($manualAction->scopedSettings->first());
+        $this->assertEquals('doe', $action->getLocalizedSetting('en')->settings['localized_text']);
+    }
+
+    public function test_get_localized_setting_without_cache_retrieves_setting_once()
+    {
+        ManualAction::factory()->action(SimpleManualAction::class)->withDefaultSettings()->create();
+        $action = new SimpleManualAction;
+
+        DB::enableQueryLog();
+        $action->getLocalizedSetting('it', 'es', useCache: false);
+        $actionQueries = collect(DB::getQueryLog())
+            ->filter(fn ($query) => str_contains($query['query'], 'custom_manual_actions'));
+
+        $this->assertCount(1, $actionQueries);
     }
 }

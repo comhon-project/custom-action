@@ -160,7 +160,7 @@ class SendMyFirstEmail implements CustomActionInterface
 }
 ```
 
-Note: If you want to use scoped settings, your action class must implement `ExposeContextInterface`. Indeed, the values defined in the `scope` property are compared to the context defined in the action class to find the right scoped settings. For more details about context, please see [Context](Context.md).
+Note: If you want to use scoped settings, your action class must implement `ExposeContextInterface` and use `InteractWithContextTrait`. Indeed, the values defined in the `scope` property are compared to the context defined in the action class to find the right scoped settings. Without `InteractWithContextTrait`, scoped settings are ignored and the default setting is always used. For more details about context, please see [Context](Context.md).
 
 ## Scoped Settings conflicts
 
@@ -187,3 +187,25 @@ $action = new SendMyFirstEmail($arg);
 $action->forceSetting($forcedSetting);
 $action->handle();
 ```
+
+## Settings cache
+
+The setting and the localized settings are cached for the action instance, as well as the [context](Context.md#interact-with-context).
+
+To ignore the cache for a single call, pass `useCache: false` to `getSetting()`, `getLocalizedSetting()`, `getLocalizedSettingOrFail()` or `getExposedContext()`.
+The value is computed again and is not cached. `getSetting()` also ignores the cached context, and `getLocalizedSetting()` the cached setting and context.
+
+```php
+$setting = $this->getSetting(useCache: false);
+$localizedSetting = $this->getLocalizedSetting('fr', useCache: false);
+$context = $this->getExposedContext(useCache: false);
+```
+
+If you need to reset the cache for any reason, call `clearActionCache()`: the next calls get a fresh context and select the setting again according to it. Forced settings are kept.
+
+```php
+$this->clearActionCache();
+$setting = $this->getSetting();
+```
+
+Note: [built-in actions](Built-in-Actions.md) always use the cache. If your action extends one of them, use `clearActionCache()`.
