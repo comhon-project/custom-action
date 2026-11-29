@@ -231,6 +231,24 @@ class ScopedSettingTest extends TestCase
 
     }
 
+    public function test_update_action_scoped_settings_negative_priority()
+    {
+        $scopedSetting = $this->getActionScopedSetting(ComplexManualAction::class);
+
+        $inputs = [
+            'name' => 'scoped name',
+            'scope' => ['user.status' => 'foo'],
+            'settings' => ['text' => 'bar'],
+            'priority' => -1,
+        ];
+
+        /** @var User $user */
+        $user = User::factory()->hasConsumerAbility()->create();
+        $this->actingAs($user)->putJson("custom/scoped-settings/$scopedSetting->id", $inputs)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['priority']);
+    }
+
     public function test_update_action_scoped_settings_forbidden()
     {
         $scopedSetting = $this->getActionScopedSetting(ComplexManualAction::class);

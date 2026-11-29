@@ -86,7 +86,7 @@ class ActionService
         if ($scoped) {
             $rules['scope'] = 'required|array';
             $rules['name'] = 'required|string|max:63';
-            $rules['priority'] = 'nullable|integer|max:255';
+            $rules['priority'] = 'nullable|integer|min:0|max:255';
         }
 
         return $rules;

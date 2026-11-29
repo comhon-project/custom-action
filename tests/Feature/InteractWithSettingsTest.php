@@ -298,7 +298,7 @@ class InteractWithSettingsTest extends TestCase
     public function test_get_highest_priority_settings_with_zero_priority()
     {
         $scopedSetting = $this->getActionScopedSetting(ComplexManualAction::class, []);
-        $scopedSetting->forceFill(['priority' => -5])->save();
+        $scopedSetting->forceFill(['priority' => null])->save();
         $scopedSetting->replicate()->forceFill(['priority' => null, 'name' => '1'])->save();
 
         $highestPriority = $scopedSetting->replicate()->forceFill(['priority' => 0, 'name' => '2']);
