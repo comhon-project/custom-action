@@ -45,6 +45,32 @@ class SendCompanyCreatedEmail extends SendAutomaticEmail
 
 **Note:** When an event is dispatched inside a database transaction, each synchronous action it triggers is executed in a savepoint (see [errors](Actions-Triggered-From-Events.md#errors)). So with `sendAfterCommit`, if building one of the emails of such an action fails, none of its emails is sent.
 
+### Do something after each email is dispatched
+
+To do something with each email once it is dispatched (e.g. log it), override `emailDispatched`. It receives the email as built by the action (its mailable, `to`, `cc` and `bcc`). For synchronous emails, the subject and body are already rendered, so nothing is computed again:
+
+```php
+use Comhon\CustomAction\Actions\Email\DTOs\CustomMailable;
+
+class SendUserRegisteredEmail extends AbstractSendManualEmail
+{
+    protected function emailDispatched(CustomMailable $email): void
+    {
+        Log::info('email dispatched', [
+            'to' => $email->to,
+            'subject' => $email->mailable->envelope()->subject,
+            'body' => $email->mailable->content()->htmlString,
+        ]);
+    }
+}
+```
+
+-   It is called after each email is handed to the mailer (to be sent, or queued when asynchronous). It doesn't guarantee the email is actually sent or queued: e.g. a `MessageSending` listener may cancel the sending, or a queue connection configured with `after_commit` may drop the job if the transaction is rolled back. To know when an email is actually sent, listen to Laravel's `MessageSent` event.
+-   With `sendAfterCommit`, it is called once the transaction is committed, and never if it is rolled back.
+-   `to` is a list of addresses when several recipients are grouped in one email, a single address otherwise (use `Arr::wrap()` to handle both).
+-   When asynchronous, the subject and body are not rendered yet when the method is called. Reading them renders them in the action, and the queue worker renders them again when sending.
+-   An exception thrown by the method stops the sending of the remaining emails.
+
 ## AbstractSendManualEmail
 (extends AbstractSendEmail)
 

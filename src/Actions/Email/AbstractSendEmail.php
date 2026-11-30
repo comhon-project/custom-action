@@ -105,6 +105,11 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
     abstract protected function getAttachments(LocalizedSetting $localizedSetting): ?iterable;
 
     /**
+     * Called after each email is handed to the mailer (to be sent, or queued when asynchronous).
+     */
+    protected function emailDispatched(CustomMailable $email): void {}
+
+    /**
      * Send mails only once the current database transaction is committed.
      */
     public function sendAfterCommit(bool $sendAfterCommit = true): static
@@ -262,9 +267,11 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
     }
 
     /**
+     * @param  list<Address>  $cc
+     * @param  list<Address>  $bcc
      * @param  bool  $prepare  if true, the mail is fully built now (templates rendered, attachments resolved)
      */
-    private function buildCustomMailable(EmailData $emailData, mixed $to, bool $prepare = false): CustomMailable
+    private function buildCustomMailable(EmailData $emailData, mixed $to, array $cc, array $bcc, bool $prepare = false): CustomMailable
     {
         // if $to is a collection, that means there are several recipients for one mail.
         if ($to instanceof Collection) {
@@ -308,7 +315,7 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
             $mailable->prerender();
         }
 
-        return new CustomMailable($mailable, $normalizedTo);
+        return new CustomMailable($mailable, $normalizedTo, $cc, $bcc);
     }
 
     /**
@@ -352,15 +359,19 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
         }
 
         foreach ($this->getTos($emailData) as $to) {
-            $customMailable = $this->buildCustomMailable($emailData, $to, $prepare);
+            $customMailable = $this->buildCustomMailable($emailData, $to, $cc, $bcc, $prepare);
             if ($prepare) {
                 EmailHelper::validateAddresses(Arr::wrap($customMailable->to));
             }
 
-            $send = fn () => Mail::to($customMailable->to)
-                ->cc($cc)
-                ->bcc($bcc)
-                ->$sendMethod($customMailable->mailable);
+            $send = function () use ($customMailable, $sendMethod) {
+                Mail::to($customMailable->to)
+                    ->cc($customMailable->cc)
+                    ->bcc($customMailable->bcc)
+                    ->$sendMethod($customMailable->mailable);
+
+                $this->emailDispatched($customMailable);
+            };
 
             if ($this->sendAfterCommit) {
                 DB::afterCommit($send);
@@ -381,12 +392,12 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
         $bcc = EmailHelper::normalizeAddresses($emailData->bcc);
 
         foreach ($this->getTos($emailData) as $to) {
-            $customMailable = $this->buildCustomMailable($emailData, $to);
+            $customMailable = $this->buildCustomMailable($emailData, $to, $cc, $bcc);
 
             $simulations[] = [
                 'to' => $customMailable->to,
-                'cc' => $cc,
-                'bcc' => $bcc,
+                'cc' => $customMailable->cc,
+                'bcc' => $customMailable->bcc,
                 'from' => $customMailable->mailable->envelope()->from,
                 'subject' => $customMailable->mailable->envelope()->subject,
                 'body' => $customMailable->mailable->content()->htmlString,
