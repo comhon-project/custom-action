@@ -13,9 +13,14 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
 
 class EmailHelper
 {
+    /**
+     * Normalize the given value into a valid address.
+     *
+     * @throws RfcComplianceException if the address is not valid
+     */
     public static function normalizeAddress(mixed $value): Address
     {
-        return match (true) {
+        $address = match (true) {
             is_string($value) => new Address($value),
             is_array($value) => new Address($value['email'], $value['name'] ?? null),
             $value instanceof MailableEntityInterface => new Address($value->getEmail(), $value->getEmailName()),
@@ -25,11 +30,16 @@ class EmailHelper
             is_object($value) => new Address($value->email, $value->name ?? null),
             default => throw new \InvalidArgumentException('cannot normalize address of type '.get_debug_type($value)),
         };
+        static::validateAddresses([$address]);
+
+        return $address;
     }
 
     /**
      * @param  iterable<mixed>  $values
      * @return list<Address>
+     *
+     * @throws RfcComplianceException if an address is not valid
      */
     public static function normalizeAddresses(iterable $values): array
     {

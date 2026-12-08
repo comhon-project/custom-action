@@ -32,7 +32,6 @@ use Illuminate\Mail\Attachment;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
@@ -108,6 +107,22 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
      * Called after each email is handed to the mailer (to be sent, or queued when asynchronous).
      */
     protected function emailDispatched(CustomMailable $email): void {}
+
+    /**
+     * Called when there is no `to` recipient, to decide what to do.
+     *
+     * By default, an exception is thrown. Override it to throw your own exception,
+     * to return fallback recipients, or to return an empty array to send (or simulate) nothing.
+     *
+     * @param  bool  $simulating  true if called from simulate(), false if called from handle()
+     * @return array<mixed> the recipients to use instead
+     *
+     * @throws SendEmailActionException
+     */
+    protected function handleMissingRecipients(EmailData $emailData, bool $simulating): array
+    {
+        throw new SendEmailActionException($this->getSetting(), 'there is no mail recipients defined');
+    }
 
     /**
      * Send mails only once the current database transaction is committed.
@@ -208,11 +223,16 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
 
     private function buildEmailDataConainer(): EmailData
     {
-        return new EmailData(
+        $emailData = new EmailData(
             $this->getExposedValidatedContext(false),
             $this->getRecipients(),
             $this->getFrom(),
         );
+        if ($emailData->from) {
+            EmailHelper::validateAddresses([$emailData->from]);
+        }
+
+        return $emailData;
     }
 
     /**
@@ -250,17 +270,19 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
     /**
      * @return array<mixed> the recipients, or a single collection of all recipients if they are grouped
      */
-    private function getTos(EmailData $emailData): array
+    private function getTos(EmailData $emailData, bool $simulating): array
     {
         $tos = $emailData->to;
 
         if (empty($tos)) {
-            throw new SendEmailActionException($this->getSetting(), 'there is no mail recipients defined');
+            $tos = EmailHelper::makeRecipientArrayList($this->handleMissingRecipients($emailData, $simulating));
         }
 
-        $groupRecipients = $this->shouldGroupRecipients() && count($tos) > 1;
-        if ($groupRecipients) {
-            $tos = [collect($tos)];
+        if (! empty($tos)) {
+            $groupRecipients = $this->shouldGroupRecipients() && count($tos) > 1;
+            if ($groupRecipients) {
+                $tos = [collect($tos)];
+            }
         }
 
         return $tos;
@@ -354,15 +376,9 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
 
         // asynchronous mails are rendered by the queue worker
         $prepare = ! $this->sendAsynchronously;
-        if ($prepare) {
-            EmailHelper::validateAddresses([...Arr::wrap($emailData->from), ...$cc, ...$bcc]);
-        }
 
-        foreach ($this->getTos($emailData) as $to) {
+        foreach ($this->getTos($emailData, false) as $to) {
             $customMailable = $this->buildCustomMailable($emailData, $to, $cc, $bcc, $prepare);
-            if ($prepare) {
-                EmailHelper::validateAddresses(Arr::wrap($customMailable->to));
-            }
 
             $send = function () use ($customMailable, $sendMethod) {
                 Mail::to($customMailable->to)
@@ -391,7 +407,7 @@ abstract class AbstractSendEmail implements CustomActionInterface, ExposeContext
         $cc = EmailHelper::normalizeAddresses($emailData->cc);
         $bcc = EmailHelper::normalizeAddresses($emailData->bcc);
 
-        foreach ($this->getTos($emailData) as $to) {
+        foreach ($this->getTos($emailData, true) as $to) {
             $customMailable = $this->buildCustomMailable($emailData, $to, $cc, $bcc);
 
             $simulations[] = [

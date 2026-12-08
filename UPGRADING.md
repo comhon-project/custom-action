@@ -1,5 +1,15 @@
 # Upgrading
 
+## To 19.0
+
+### Address validation
+
+Email addresses (`from`, `to`, `cc`, `bcc`) are now validated as soon as they are built, whatever the way the emails are handled. An invalid address throws a `Symfony\Component\Mime\Exception\RfcComplianceException`:
+
+- emails sent asynchronously: the action now fails immediately (before, the job failed in the queue worker),
+- simulations: `simulate()` now fails (before, it succeeded),
+- `EmailHelper::normalizeAddress()` and `EmailHelper::normalizeAddresses()` now throw this exception for an invalid address.
+
 ## To 18.0
 
 ### Native types

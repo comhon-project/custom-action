@@ -14,6 +14,8 @@ The custom action library comes with some built-in actions.
 
 **Note:** This action is [simulatable](Action-Simulation.md). It implements the `SimulatableInterface` and its `simulate` method. Thus, all actions that extend this class benefit from its simulation mechanism. You just need to implement context faking in order to execute a simulation. The simulation doesn't send an email but returns a JSON response through the API, containing the email subject and body with variable substitution applied. This allows the API consumer to preview the email content before saving changes.
 
+**Note:** The `from`, `to`, `cc` and `bcc` addresses are validated (RFC 2822) when the emails are built, in the action, whether they are sent synchronously, asynchronously or simulated. An invalid address throws a `Symfony\Component\Mime\Exception\RfcComplianceException`.
+
 **Note:** The subject is plain text: the HTML escaping applied by the template renderer is removed from the rendered subject (e.g. `&amp;` becomes `&`), the body stays HTML escaped. If you display a simulated subject as HTML, escape it.
 
 !> **Warning:** Queued emails contain a closure signed with your application key: if you change `APP_KEY`, emails queued before the change can't be sent. Let your queues be processed before changing it.
@@ -39,7 +41,7 @@ class SendCompanyCreatedEmail extends SendAutomaticEmail
 ```
 
 -   Emails sent synchronously are fully built immediately: context validated, localized settings selected, subject and body rendered (including [renderable](Context.md#renderable-context) and translatable context), attachments resolved (local files checked, other contents like storage files loaded) and addresses validated. Only the sending is deferred.
--   Emails sent asynchronously (`$sendAsynchronously` property) are rendered by the queue worker, so after the commit. Only their queuing is deferred.
+-   Emails sent asynchronously (`$sendAsynchronously` property) are rendered by the queue worker, so after the commit (their addresses are still validated immediately). Only their queuing is deferred.
 -   If the transaction is rolled back, no email is sent, even the ones already built (e.g. if building the email of the third recipient fails).
 -   If there is no transaction, emails are sent immediately, one by one.
 
@@ -70,6 +72,30 @@ class SendUserRegisteredEmail extends AbstractSendManualEmail
 -   `to` is a list of addresses when several recipients are grouped in one email, a single address otherwise (use `Arr::wrap()` to handle both).
 -   When asynchronous, the subject and body are not rendered yet when the method is called. Reading them renders them in the action, and the queue worker renders them again when sending.
 -   An exception thrown by the method stops the sending of the remaining emails.
+
+### Handle missing recipients
+
+Without `to` recipient, a `SendEmailActionException` is thrown. To change this, override `handleMissingRecipients` (called by `handle()` and `simulate()`):
+
+```php
+use Comhon\CustomAction\Actions\Email\DTOs\EmailData;
+
+class SendUserRegisteredEmail extends AbstractSendManualEmail
+{
+    protected function handleMissingRecipients(EmailData $emailData, bool $simulating): array
+    {
+        if ($simulating) {
+            throw new MyNoRecipientException;
+        }
+
+        return []; // send nothing
+    }
+}
+```
+
+-   Throw your own exception.
+-   Return `[]` to send nothing, not even to `cc` and `bcc`.
+-   Return fallback recipients, in the same format as `to`.
 
 ## AbstractSendManualEmail
 (extends AbstractSendEmail)
